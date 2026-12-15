@@ -12,7 +12,9 @@ namespace DcsBios.Communicator.Configuration;
 /// <summary>
 /// A nested dictionary class containing all bios commands and their properties for a specific aircraft
 /// </summary>
-public class AircraftBiosConfiguration : Dictionary<string, BiosCategory>
+public class AircraftBiosConfiguration
+    : Dictionary<string, BiosCategory>,
+        IAircraftBiosConfiguration
 {
     public string AircraftName { get; private set; } = null!;
 
