@@ -9,12 +9,12 @@ using Microsoft.Extensions.Logging;
 
 namespace DcsBios.Communicator;
 
-public class BiosListener : IDisposable
+public class BiosListener : IBiosListener
 {
     public const string AircraftNameBiosCode = "_ACFT_NAME";
 
     private readonly BiosStateMachine _parser;
-    private readonly IUdpReceiveClient _client;
+    private readonly IBiosReceiveClient _client;
     private readonly Dictionary<int, IntegerHandler> _integerActions = new();
     private readonly Dictionary<int, IList<StringParser>> _stringActions = new();
     private readonly Dictionary<string, Dictionary<int, IntegerHandler>> _moduleIntegerActions =
@@ -29,7 +29,7 @@ public class BiosListener : IDisposable
     private readonly ILogger<BiosListener>? _log;
 
     public BiosListener(
-        in IUdpReceiveClient client,
+        in IBiosReceiveClient client,
         in IBiosTranslator biosTranslator,
         in ILogger<BiosListener>? logger
     )
@@ -41,7 +41,7 @@ public class BiosListener : IDisposable
         _parser.OnDataWrite += OnBiosDataReceived;
     }
 
-    public void RegisterConfiguration(AircraftBiosConfiguration configuration)
+    public void RegisterConfiguration(IAircraftBiosConfiguration configuration)
     {
         _log?.LogDebug("Loading config for module {Module}", configuration.AircraftName);
         foreach (var control in configuration.Values.SelectMany(c => c.Values))

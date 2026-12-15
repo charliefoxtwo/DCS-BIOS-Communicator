@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace DcsBios.Communicator;
 
-public class BiosUdpClient : IUdpReceiveClient, IBiosSendClient, IDisposable
+public class BiosUdpClient : IBiosClient
 {
     private const string BlankBiosCommand = "\n";
 
@@ -44,9 +44,9 @@ public class BiosUdpClient : IUdpReceiveClient, IBiosSendClient, IDisposable
         _client.Client.Bind(localEndpoint);
     }
 
-    public async Task<UdpReceiveResult> ReceiveAsync(CancellationToken ctx = default)
+    public async Task<ReceiveResult> ReceiveAsync(CancellationToken ctx = default)
     {
-        return await _client.ReceiveAsync(ctx);
+        return new ReceiveResult((await _client.ReceiveAsync(ctx)).Buffer);
     }
 
     public async Task Send(string biosAddress, string data)
@@ -77,9 +77,4 @@ public class BiosUdpClient : IUdpReceiveClient, IBiosSendClient, IDisposable
         Close();
         _client.Dispose();
     }
-}
-
-public interface IUdpReceiveClient
-{
-    Task<UdpReceiveResult> ReceiveAsync(CancellationToken ctx = default);
 }
