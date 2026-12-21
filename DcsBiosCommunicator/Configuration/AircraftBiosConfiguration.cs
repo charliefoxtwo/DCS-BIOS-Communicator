@@ -2,10 +2,14 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
+using Aliases = System.Collections.Generic.Dictionary<
+    string,
+    System.Collections.Generic.HashSet<string>
+>;
 
 namespace DcsBios.Communicator.Configuration;
 
@@ -43,7 +47,7 @@ public class AircraftBiosConfiguration
             .Select(f => GetAliases(f, logger));
         var aliasResults = await Task.WhenAll(aliasTasks);
 
-        var aliases = new Dictionary<string, HashSet<string>>();
+        var aliases = new Aliases();
 
         foreach (var result in aliasResults)
         {
@@ -58,7 +62,7 @@ public class AircraftBiosConfiguration
             .Where(f => f.Name != aliasesFileName)
             .Select(f => BuildFromConfiguration(f, aliases, logger));
 
-        return (await Task.WhenAll(configTasks)).Where(c => c != null).Select(c => c!).ToArray();
+        return [.. (await Task.WhenAll(configTasks)).Where(c => c != null).Select(c => c!)];
     }
 
     /// <summary>
@@ -70,7 +74,7 @@ public class AircraftBiosConfiguration
     /// <returns></returns>
     public static async Task<AircraftBiosConfiguration?> BuildFromConfiguration(
         FileSystemInfo configFile,
-        Dictionary<string, HashSet<string>>? allAliases = null,
+        Aliases? allAliases = null,
         ILogger<AircraftBiosConfiguration>? logger = null
     )
     {
@@ -78,20 +82,20 @@ public class AircraftBiosConfiguration
 
         try
         {
-            var dcsConfiguration = JsonConvert.DeserializeObject<AircraftBiosConfiguration>(
+            // polymorphic discriminator properties are not guaranteed to come first
+            var serializationOptions = new JsonSerializerOptions
+            {
+                AllowOutOfOrderMetadataProperties = true,
+            };
+
+            var dcsConfiguration = JsonSerializer.Deserialize<AircraftBiosConfiguration>(
                 fileData,
-                new JsonSerializerSettings
-                {
-                    ContractResolver = new DefaultContractResolver
-                    {
-                        NamingStrategy = new SnakeCaseNamingStrategy(),
-                    },
-                }
+                new ConfigurationSerializerContext(serializationOptions).AircraftBiosConfiguration
             );
 
             if (dcsConfiguration is null)
             {
-                throw new JsonSerializationException();
+                throw new JsonException();
             }
 
             dcsConfiguration.AircraftName = Path.GetFileNameWithoutExtension(configFile.FullName);
@@ -99,11 +103,11 @@ public class AircraftBiosConfiguration
                 allAliases != null
                 && allAliases.TryGetValue(dcsConfiguration.AircraftName, out var aircraftAliases)
                     ? aircraftAliases
-                    : new HashSet<string>();
+                    : [];
 
             return dcsConfiguration;
         }
-        catch (JsonSerializationException ex)
+        catch (JsonException ex)
         {
             logger?.LogWarning(
                 "Error parsing config file {ConfigFile}, skipping...",
@@ -120,7 +124,7 @@ public class AircraftBiosConfiguration
     /// <param name="aliasFile">File where aliases are saved</param>
     /// <param name="logger"></param>
     /// <returns>BIOS module -> [DCS code]</returns>
-    private static async Task<Dictionary<string, HashSet<string>>> GetAliases(
+    private static async Task<Aliases> GetAliases(
         FileSystemInfo aliasFile,
         ILogger<AircraftBiosConfiguration>? logger = null
     )
@@ -129,22 +133,24 @@ public class AircraftBiosConfiguration
         try
         {
             var dict =
-                JsonConvert.DeserializeObject<Dictionary<string, HashSet<string>>>(fileData)
-                ?? new Dictionary<string, HashSet<string>>();
+                JsonSerializer.Deserialize<Aliases>(
+                    fileData,
+                    ConfigurationSerializerContext.Default.Aliases
+                ) ?? new Aliases();
 
             var r = dict.SelectMany(kvp => kvp.Value.Select(module => (module, kvp.Key)))
                 .GroupBy(t => t.module)
                 .ToDictionary(g => g.Key, g2 => g2.Select(t => t.Key).ToHashSet());
             return r;
         }
-        catch (JsonSerializationException ex)
+        catch (JsonException ex)
         {
             logger?.LogWarning(
                 "Error parsing alias file {AliasFile}, skipping...",
                 aliasFile.FullName
             );
             logger?.LogDebug(ex, "exception:");
-            return new Dictionary<string, HashSet<string>>();
+            return new Aliases();
         }
     }
 
@@ -153,7 +159,7 @@ public class AircraftBiosConfiguration
         var finalPath = FullOrRelativePath(Environment.ExpandEnvironmentVariables(directory));
         return Directory.Exists(finalPath)
             ? new DirectoryInfo(finalPath).EnumerateFiles("*.json", SearchOption.AllDirectories)
-            : Enumerable.Empty<FileInfo>();
+            : [];
     }
 
     private static string FullOrRelativePath(string path)
@@ -163,3 +169,7 @@ public class AircraftBiosConfiguration
             : Path.Combine(Environment.CurrentDirectory, path);
     }
 }
+
+[JsonSerializable(typeof(AircraftBiosConfiguration))]
+[JsonSerializable(typeof(Aliases), TypeInfoPropertyName = nameof(Aliases))]
+internal partial class ConfigurationSerializerContext : JsonSerializerContext;

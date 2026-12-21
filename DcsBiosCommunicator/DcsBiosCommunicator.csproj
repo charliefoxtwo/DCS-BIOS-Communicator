@@ -3,12 +3,13 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>DcsBios.Communicator</RootNamespace>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>DcsBios.Communicator</PackageId>
     <Title>DCS-BIOS Communicator</Title>
     <Authors>charliefoxtwo</Authors>
     <Description>Provides methods and classes for subscribing to DCS-BIOS events.</Description>
-    <PackageVersion>9.0.0</PackageVersion>
+    <PackageVersion>10.0.0</PackageVersion>
     <PackageProjectUrl>https://github.com/charliefoxtwo/DCS-BIOS-Communicator</PackageProjectUrl>
     <PackageLicenseUrl>https://www.gnu.org/licenses/gpl-3.0.en.html</PackageLicenseUrl>
     <RepositoryUrl>https://github.com/charliefoxtwo/DCS-BIOS-Communicator</RepositoryUrl>
@@ -16,15 +17,15 @@
     <PackageTags>dcs</PackageTags>
     <PackageIcon>airplane.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/charliefoxtwo/DCS-BIOS-Communicator/main/DcsBiosCommunicator/resources/airplane.png</PackageIconUrl>
-    <PackageReleaseNotes>- Extract interfaces for public classes</PackageReleaseNotes>
-    <AssemblyVersion>9.0.0</AssemblyVersion>
-    <FileVersion>9.0.0</FileVersion>
+    <PackageReleaseNotes>- Add AOT compilation support
+- Switch from Newtonsoft.Json to System.Text.Json</PackageReleaseNotes>
+    <AssemblyVersion>10.0.0</AssemblyVersion>
+    <FileVersion>10.0.0</FileVersion>
     <LangVersion>default</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.3" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
   <ItemGroup>

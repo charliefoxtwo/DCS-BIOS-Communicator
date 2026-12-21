@@ -1,24 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using DcsBios.Communicator.Configuration.JsonConverters;
-using Newtonsoft.Json;
+﻿using System.Text.Json.Serialization;
 
 namespace DcsBios.Communicator.Configuration;
 
-[JsonConverter(typeof(InputConverter))]
-public abstract record BiosInput
-{
-    private static readonly Dictionary<string, Type> Types = new()
-    {
-        [InputFixedStep.Interface] = typeof(InputFixedStep),
-        [InputSetState.Interface] = typeof(InputSetState),
-        [InputAction.Interface] = typeof(InputAction),
-        [InputVariableStep.Interface] = typeof(InputVariableStep),
-        [InputSetString.Interface] = typeof(InputSetString),
-    };
-
-    public static Type GetTypeForType(in string type)
-    {
-        return Types.TryGetValue(type, out var result) ? result : typeof(InputUnknown);
-    }
-}
+[JsonPolymorphic(
+    TypeDiscriminatorPropertyName = "interface",
+    IgnoreUnrecognizedTypeDiscriminators = true
+)]
+[JsonDerivedType(typeof(InputFixedStep), "fixed_step")]
+[JsonDerivedType(typeof(InputSetState), "set_state")]
+[JsonDerivedType(typeof(InputAction), "action")]
+[JsonDerivedType(typeof(InputVariableStep), "variable_step")]
+[JsonDerivedType(typeof(InputSetString), "set_string")]
+public record BiosInput;

@@ -67,7 +67,6 @@ public class ConfigurationTests
                         MaxValue = 65535,
                         ShiftBy = 0,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -81,7 +80,6 @@ public class ConfigurationTests
                         MaxValue = 2,
                         ShiftBy = 10,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -95,7 +93,6 @@ public class ConfigurationTests
                         MaxValue = 1,
                         ShiftBy = 15,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -109,7 +106,6 @@ public class ConfigurationTests
                         MaxValue = 1,
                         ShiftBy = 2,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -123,7 +119,6 @@ public class ConfigurationTests
                         MaxValue = 1,
                         ShiftBy = 8,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -137,7 +132,6 @@ public class ConfigurationTests
                         MaxValue = 2,
                         ShiftBy = 9,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -151,7 +145,6 @@ public class ConfigurationTests
                         MaxValue = 65535,
                         ShiftBy = 0,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -165,7 +158,6 @@ public class ConfigurationTests
                         MaxValue = 1,
                         ShiftBy = 14,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -179,7 +171,6 @@ public class ConfigurationTests
                         MaxValue = 3,
                         ShiftBy = 8,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -193,7 +184,6 @@ public class ConfigurationTests
                         MaxValue = 2,
                         ShiftBy = 12,
                         Suffix = string.Empty,
-                        Type = "integer",
                     },
                 ]
             ),
@@ -205,7 +195,6 @@ public class ConfigurationTests
                         Address = 29800,
                         MaxLength = 5,
                         Suffix = string.Empty,
-                        Type = "string",
                     },
                 ]
             ),
@@ -219,14 +208,10 @@ public class ConfigurationTests
                         MaxValue = 65535,
                         ShiftBy = 0,
                         Suffix = "_KNOB_POS",
-                        Type = "integer",
                     },
                 ]
             ),
-            ["FAKE_CONTROL"] = (
-                [new InputUnknown()],
-                [new OutputUnknown { Address = 29975, Type = "this_does_not_exist_either" }]
-            ),
+            ["FAKE_CONTROL"] = ([new BiosInput()], [new BiosOutput() { Address = 29975 }]),
             ["STRING_INPUT_CONTROL"] = (
                 [new InputSetString()],
                 [
@@ -235,7 +220,6 @@ public class ConfigurationTests
                         Address = 29976,
                         MaxLength = 7,
                         Suffix = string.Empty,
-                        Type = "string",
                     },
                 ]
             ),
