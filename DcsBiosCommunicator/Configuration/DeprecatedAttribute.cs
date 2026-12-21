@@ -1,8 +1,10 @@
-﻿namespace DcsBios.Communicator.Configuration;
+﻿using System.Text.Json.Serialization;
+
+namespace DcsBios.Communicator.Configuration;
 
 // ReSharper disable once ClassNeverInstantiated.Global
 public record DeprecatedAttribute(
-    string? Since = null,
-    string? Description = null,
-    string? UseInstead = null
+    [property: JsonPropertyName("since")] string? Since = null,
+    [property: JsonPropertyName("description")] string? Description = null,
+    [property: JsonPropertyName("use_instead")] string? UseInstead = null
 );
