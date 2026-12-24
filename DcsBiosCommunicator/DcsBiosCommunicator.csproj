@@ -9,7 +9,7 @@
     <Title>DCS-BIOS Communicator</Title>
     <Authors>charliefoxtwo</Authors>
     <Description>Provides methods and classes for subscribing to DCS-BIOS events.</Description>
-    <PackageVersion>11.0.0</PackageVersion>
+    <PackageVersion>11.1.0</PackageVersion>
     <PackageProjectUrl>https://github.com/charliefoxtwo/DCS-BIOS-Communicator</PackageProjectUrl>
     <PackageLicenseUrl>https://www.gnu.org/licenses/gpl-3.0.en.html</PackageLicenseUrl>
     <RepositoryUrl>https://github.com/charliefoxtwo/DCS-BIOS-Communicator</RepositoryUrl>
@@ -17,12 +17,10 @@
     <PackageTags>dcs</PackageTags>
     <PackageIcon>airplane.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/charliefoxtwo/DCS-BIOS-Communicator/main/DcsBiosCommunicator/resources/airplane.png</PackageIconUrl>
-    <PackageReleaseNotes>- Removed `IBiosTranslator`; use events on `IBiosListener`
-- Added events for aircraft changed and mission end
-- Fixed bug where empty aircraft name is not sent at end of mission
-- Fixed bug where _ACFT_NAME OldData was not trimmed, but NewData was (neither are trimmed now)</PackageReleaseNotes>
-    <AssemblyVersion>11.0.0</AssemblyVersion>
-    <FileVersion>11.0.0</FileVersion>
+    <PackageReleaseNotes>- Replaced LoggerFactory with ILoggerFactory in BiosListener constructor
+- Added IBiosListener.OnRawBiosDataReceived</PackageReleaseNotes>
+    <AssemblyVersion>11.1.0</AssemblyVersion>
+    <FileVersion>11.1.0</FileVersion>
     <LangVersion>default</LangVersion>
   </PropertyGroup>
 
