@@ -1,23 +1,5 @@
 ﻿namespace DcsBios.Communicator;
 
-public interface IBiosTranslator
-{
-    /// <summary>
-    /// Processes new string data from dcs-bios.
-    /// </summary>
-    void HandleStringData(in BiosPacket<string> data);
-
-    /// <summary>
-    /// Processes new integer data from dcs-bios
-    /// </summary>
-    void HandleIntegerData(in BiosPacket<int> data);
-
-    /// <summary>
-    /// Fires on frame sync events.
-    /// </summary>
-    void HandleFrameSync() { }
-}
-
 /// <summary>
 /// Packet of data received from dcs-bios
 /// </summary>
