@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace DcsBios.Communicator;
 
-public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFactory)
+public class BiosListener(IBiosReceiveClient client, in ILoggerFactory? loggerFactory)
     : IBiosListener
 {
     public const string AircraftNameBiosCode = "_ACFT_NAME";
