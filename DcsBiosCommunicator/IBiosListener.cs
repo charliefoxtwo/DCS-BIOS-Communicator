@@ -31,6 +31,11 @@ public interface IBiosListener : IDisposable
     public event EventHandler<AircraftChangedEventArgs>? OnAircraftChanged;
 
     /// <summary>
+    /// Fires when a data frame is received from DCS-BIOS.
+    /// </summary>
+    public event EventHandler<RawBiosData>? OnRawBiosDataReceived;
+
+    /// <summary>
     /// Adds a configuration file to the listener for reference when parsing data.
     /// </summary>
     /// <param name="configuration">the configuration to register</param>
@@ -50,4 +55,6 @@ public interface IBiosListener : IDisposable
     {
         public string AircraftName { get; } = aircraftName;
     }
+
+    public record struct RawBiosData(in byte[] Data);
 }
