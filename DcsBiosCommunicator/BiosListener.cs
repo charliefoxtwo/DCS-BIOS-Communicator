@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace DcsBios.Communicator;
 
-public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFactory)
+public class BiosListener(IBiosReceiveClient client, in ILoggerFactory? loggerFactory)
     : IBiosListener
 {
     public const string AircraftNameBiosCode = "_ACFT_NAME";
@@ -19,6 +19,7 @@ public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFac
     public event EventHandler? OnFrameSyncReceived;
     public event EventHandler? OnMissionEnd;
     public event EventHandler<IBiosListener.AircraftChangedEventArgs>? OnAircraftChanged;
+    public event EventHandler<IBiosListener.RawBiosData>? OnRawBiosDataReceived;
 
     private readonly BiosStateMachine _parser = new(
         loggerFactory?.CreateLogger<BiosStateMachine>()
@@ -289,6 +290,7 @@ public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFac
             {
                 _log?.LogTrace("awaiting bios data...");
                 var data = await client.ReceiveAsync(ctx);
+                OnRawBiosDataReceived?.Invoke(this, new IBiosListener.RawBiosData(data.Buffer));
                 _log?.LogTrace("bios data received of length {DataLength}", data.Buffer.Length);
                 _parser.ProcessBytes(data.Buffer);
             }
