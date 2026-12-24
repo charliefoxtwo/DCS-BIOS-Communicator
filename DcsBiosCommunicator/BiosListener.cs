@@ -223,7 +223,10 @@ public class BiosListener(IBiosReceiveClient client, in ILoggerFactory? loggerFa
                 _log?.LogInformation("received empty aircraft name indicating end of mission");
                 OnMissionEnd?.Invoke(this, EventArgs.Empty);
             }
-            else if (_activeAircraft != trimmedName && _allAliases.Contains(trimmedName))
+            else if (
+                _activeAircraft != trimmedName
+                && (_allAliases.Contains(trimmedName) || trimmedName == "NONE")
+            )
             {
                 _activeAircraft = trimmedName;
                 _log?.LogInformation(
