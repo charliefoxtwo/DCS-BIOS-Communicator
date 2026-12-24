@@ -209,15 +209,15 @@ public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFac
         if (parser.BiosCode == AircraftNameBiosCode)
         {
             // name is fixed-length and null-terminated. fun.
-            result = result.Split('\0')[0];
-            if (string.IsNullOrEmpty(result))
+            var trimmedName = result.Split('\0')[0];
+            if (string.IsNullOrEmpty(trimmedName))
             {
                 return; // we just haven't loaded the aircraft name yet
             }
 
-            if (_activeAircraft != result)
+            if (_activeAircraft != trimmedName)
             {
-                _activeAircraft = result;
+                _activeAircraft = trimmedName;
                 _log?.LogInformation(
                     "New aircraft detected -> {{{ActiveAircraft}}}",
                     _activeAircraft
