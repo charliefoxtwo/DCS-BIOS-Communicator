@@ -17,6 +17,8 @@ public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFac
     public event EventHandler<BiosPacket<string>>? OnStringDataReceived;
     public event EventHandler<BiosPacket<int>>? OnIntDataReceived;
     public event EventHandler? OnFrameSyncReceived;
+    public event EventHandler? OnMissionEnd;
+    public event EventHandler<IBiosListener.AircraftChangedEventArgs>? OnAircraftChanged;
 
     private readonly BiosStateMachine _parser = new(
         loggerFactory?.CreateLogger<BiosStateMachine>()
@@ -26,6 +28,7 @@ public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFac
     private readonly Dictionary<string, Dictionary<int, IntegerHandler>> _moduleIntegerActions =
         new();
     private readonly Dictionary<string, Dictionary<int, StringParser>> _moduleStringActions = new();
+    private readonly HashSet<string> _allAliases = [];
     private string? _activeAircraft;
     private Task? _delegateThread;
 
@@ -38,7 +41,11 @@ public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFac
         _log?.LogDebug("Loading config for module {Module}", configuration.AircraftName);
         foreach (var control in configuration.Values.SelectMany(c => c.Values))
         {
-            RegisterControl(configuration.AircraftName, control);
+            foreach (var alias in configuration.Aliases)
+            {
+                _allAliases.Add(alias);
+                RegisterControl(alias, control);
+            }
         }
     }
 
@@ -212,15 +219,19 @@ public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFac
             var trimmedName = result.Split('\0')[0];
             if (string.IsNullOrEmpty(trimmedName))
             {
-                return; // we just haven't loaded the aircraft name yet
+                _log?.LogInformation("received empty aircraft name indicating end of mission");
+                OnMissionEnd?.Invoke(this, EventArgs.Empty);
             }
-
-            if (_activeAircraft != trimmedName)
+            else if (_activeAircraft != trimmedName && _allAliases.Contains(trimmedName))
             {
                 _activeAircraft = trimmedName;
                 _log?.LogInformation(
                     "New aircraft detected -> {{{ActiveAircraft}}}",
                     _activeAircraft
+                );
+                OnAircraftChanged?.Invoke(
+                    this,
+                    new IBiosListener.AircraftChangedEventArgs(trimmedName)
                 );
             }
         }

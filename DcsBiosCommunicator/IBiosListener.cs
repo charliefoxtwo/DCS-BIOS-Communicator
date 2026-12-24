@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using DcsBios.Communicator.Configuration;
 
 namespace DcsBios.Communicator;
@@ -21,6 +21,16 @@ public interface IBiosListener : IDisposable
     public event EventHandler? OnFrameSyncReceived;
 
     /// <summary>
+    /// Fires on mission end.
+    /// </summary>
+    public event EventHandler? OnMissionEnd;
+
+    /// <summary>
+    /// Fires when the current aircraft is changed.
+    /// </summary>
+    public event EventHandler<AircraftChangedEventArgs>? OnAircraftChanged;
+
+    /// <summary>
     /// Adds a configuration file to the listener for reference when parsing data.
     /// </summary>
     /// <param name="configuration">the configuration to register</param>
@@ -35,4 +45,9 @@ public interface IBiosListener : IDisposable
     /// Stops the existing listener thread and enacts a blocking wait until it is complete.
     /// </summary>
     void Stop();
+
+    public class AircraftChangedEventArgs(in string aircraftName) : EventArgs
+    {
+        public string AircraftName { get; } = aircraftName;
+    }
 }
