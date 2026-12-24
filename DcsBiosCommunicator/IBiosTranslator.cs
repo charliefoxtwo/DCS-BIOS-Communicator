@@ -11,6 +11,11 @@ public interface IBiosTranslator
     /// Processes new integer data from dcs-bios
     /// </summary>
     void HandleIntegerData(in BiosPacket<int> data);
+
+    /// <summary>
+    /// Fires on frame sync events.
+    /// </summary>
+    void HandleFrameSync() { }
 }
 
 /// <summary>
