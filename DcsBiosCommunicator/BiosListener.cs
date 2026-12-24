@@ -39,6 +39,7 @@ public class BiosListener : IBiosListener
         _log = logger;
         _parser = new BiosStateMachine(logger);
         _parser.OnDataWrite += OnBiosDataReceived;
+        _parser.OnFrameSync += _biosTranslator.HandleFrameSync;
     }
 
     public void RegisterConfiguration(IAircraftBiosConfiguration configuration)
