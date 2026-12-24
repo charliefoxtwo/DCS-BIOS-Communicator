@@ -2,7 +2,7 @@
 # DCS BIOS Communicator
 
 [![Nuget](https://img.shields.io/nuget/v/DcsBios.Communicator?style=for-the-badge)](https://www.nuget.org/packages/DcsBios.Communicator/)
-[![.NET 8 CI build](https://img.shields.io/github/actions/workflow/status/charliefoxtwo/DCS-BIOS-Communicator/ci-build.yml?style=for-the-badge)](https://github.com/charliefoxtwo/DCS-BIOS-Communicator/actions/workflows/ci-build.yml)
+[![.NET CI build](https://img.shields.io/github/actions/workflow/status/charliefoxtwo/DCS-BIOS-Communicator/ci-build.yml?style=for-the-badge)](https://github.com/charliefoxtwo/DCS-BIOS-Communicator/actions/workflows/ci-build.yml)
 [![GitHub](https://img.shields.io/github/license/charliefoxtwo/DCS-BIOS-Communicator?style=for-the-badge)](LICENSE)
 [![Discord](https://img.shields.io/discord/840762843917582347?style=for-the-badge)](https://discord.gg/rWAF3AdsKT)
 
@@ -35,7 +35,7 @@
   </ol>
 </details>
 
-DCS BIOS Communicator is a .net 8 library for interacting with DCS-BIOS. It parses the raw data bytes provided by DCS-BIOS and will trigger actions when it receives data.
+DCS BIOS Communicator is a .NET library for interacting with DCS-BIOS. It parses the raw data bytes provided by DCS-BIOS and will trigger actions when it receives data.
 
 ## Features
 
@@ -43,6 +43,7 @@ DCS BIOS Communicator is a .net 8 library for interacting with DCS-BIOS. It pars
 - Handles pesky UTF-8 symbols
 - Might buy you an ice cream sandwich if you're lucky
 - Cross-platform
+- AOT-compatible
 
 ## Usage
 
@@ -51,11 +52,14 @@ DCS BIOS Communicator is a .net 8 library for interacting with DCS-BIOS. It pars
 var client = new BiosUdpClient(IPAddress.Parse("239.255.50.10"), 7778, 5010, logger);
 client.OpenConnection();
 
-// create your own translator class which implements IBiosTranslator
-var biosListener = new BiosListener(client, translator, logger);
+var biosListener = new BiosListener(client, loggerFactory);
+
+// register data handler events
+biosListener.OnIntDataReceived += (_, data) => { };
+biosListener.OnStringDataReceived += (_, data) => { };
 
 // register the json configuration files
-var configLocation = "%userprofile%/Saved Games/DCS.openbeta/Scripts/DCS-BIOS/doc/json/";
+var configLocation = "%userprofile%/Saved Games/DCS/Scripts/DCS-BIOS/doc/json/";
 foreach (var config in await AircraftBiosConfiguration.AllConfigurations("AircraftAliases.json", null, configLocation))
 {
     biosListener.RegisterConfiguration(config);
@@ -63,7 +67,6 @@ foreach (var config in await AircraftBiosConfiguration.AllConfigurations("Aircra
 
 // start the listener
 biosListener.Start();
-
 ```
 
 ## Benchmarks

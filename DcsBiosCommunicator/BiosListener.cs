@@ -9,45 +9,43 @@ using Microsoft.Extensions.Logging;
 
 namespace DcsBios.Communicator;
 
-public class BiosListener : IBiosListener
+public class BiosListener(IBiosReceiveClient client, in LoggerFactory? loggerFactory)
+    : IBiosListener
 {
     public const string AircraftNameBiosCode = "_ACFT_NAME";
 
-    private readonly BiosStateMachine _parser;
-    private readonly IBiosReceiveClient _client;
+    public event EventHandler<BiosPacket<string>>? OnStringDataReceived;
+    public event EventHandler<BiosPacket<int>>? OnIntDataReceived;
+    public event EventHandler? OnFrameSyncReceived;
+    public event EventHandler? OnMissionEnd;
+    public event EventHandler<IBiosListener.AircraftChangedEventArgs>? OnAircraftChanged;
+
+    private readonly BiosStateMachine _parser = new(
+        loggerFactory?.CreateLogger<BiosStateMachine>()
+    );
     private readonly Dictionary<int, IntegerHandler> _integerActions = new();
     private readonly Dictionary<int, IList<StringParser>> _stringActions = new();
     private readonly Dictionary<string, Dictionary<int, IntegerHandler>> _moduleIntegerActions =
         new();
     private readonly Dictionary<string, Dictionary<int, StringParser>> _moduleStringActions = new();
+    private readonly HashSet<string> _allAliases = [];
     private string? _activeAircraft;
     private Task? _delegateThread;
 
     private readonly CancellationTokenSource _cts = new();
 
-    private readonly IBiosTranslator _biosTranslator;
-    private readonly ILogger<BiosListener>? _log;
-
-    public BiosListener(
-        in IBiosReceiveClient client,
-        in IBiosTranslator biosTranslator,
-        in ILogger<BiosListener>? logger
-    )
-    {
-        _client = client;
-        _biosTranslator = biosTranslator;
-        _log = logger;
-        _parser = new BiosStateMachine(logger);
-        _parser.OnDataWrite += OnBiosDataReceived;
-        _parser.OnFrameSync += _biosTranslator.HandleFrameSync;
-    }
+    private readonly ILogger<BiosListener>? _log = loggerFactory?.CreateLogger<BiosListener>();
 
     public void RegisterConfiguration(IAircraftBiosConfiguration configuration)
     {
         _log?.LogDebug("Loading config for module {Module}", configuration.AircraftName);
         foreach (var control in configuration.Values.SelectMany(c => c.Values))
         {
-            RegisterControl(configuration.AircraftName, control);
+            foreach (var alias in configuration.Aliases)
+            {
+                _allAliases.Add(alias);
+                RegisterControl(alias, control);
+            }
         }
     }
 
@@ -151,6 +149,11 @@ public class BiosListener : IBiosListener
         _moduleStringActions[module] = moduleParsers;
     }
 
+    private void OnBiosFrameSyncReceived()
+    {
+        OnFrameSyncReceived?.Invoke(this, EventArgs.Empty);
+    }
+
     private void OnBiosDataReceived(ushort address, ushort data)
     {
         _log?.LogTrace("{Address:x4} -> got data -> {Data:x4}", address, data);
@@ -167,7 +170,9 @@ public class BiosListener : IBiosListener
             {
                 var oldData = mask.CurrentValue;
                 mask.AddData(address, data);
-                _biosTranslator.HandleIntegerData(
+
+                OnIntDataReceived?.Invoke(
+                    this,
                     new BiosPacket<int>(mask.ModuleName, mask.BiosCode, oldData, mask.CurrentValue)
                 );
             }
@@ -211,23 +216,28 @@ public class BiosListener : IBiosListener
         if (parser.BiosCode == AircraftNameBiosCode)
         {
             // name is fixed-length and null-terminated. fun.
-            result = result.Split('\0')[0];
-            if (string.IsNullOrEmpty(result))
+            var trimmedName = result.Split('\0')[0];
+            if (string.IsNullOrEmpty(trimmedName))
             {
-                return; // we just haven't loaded the aircraft name yet
+                _log?.LogInformation("received empty aircraft name indicating end of mission");
+                OnMissionEnd?.Invoke(this, EventArgs.Empty);
             }
-
-            if (_activeAircraft != result)
+            else if (_activeAircraft != trimmedName && _allAliases.Contains(trimmedName))
             {
-                _activeAircraft = result;
+                _activeAircraft = trimmedName;
                 _log?.LogInformation(
                     "New aircraft detected -> {{{ActiveAircraft}}}",
                     _activeAircraft
                 );
+                OnAircraftChanged?.Invoke(
+                    this,
+                    new IBiosListener.AircraftChangedEventArgs(trimmedName)
+                );
             }
         }
 
-        _biosTranslator.HandleStringData(
+        OnStringDataReceived?.Invoke(
+            this,
             new BiosPacket<string>(parser.ModuleName, parser.BiosCode, oldData, result)
         );
     }
@@ -235,6 +245,9 @@ public class BiosListener : IBiosListener
     public void Start()
     {
         _log?.LogDebug("Starting DCS-BIOS listener...");
+
+        _parser.OnDataWrite += OnBiosDataReceived;
+        _parser.OnFrameSync += OnBiosFrameSyncReceived;
 
         if (_delegateThread is not null)
         {
@@ -258,6 +271,10 @@ public class BiosListener : IBiosListener
     public void Stop()
     {
         _log?.LogDebug("Stopping DCS-BIOS listener...");
+
+        _parser.OnDataWrite -= OnBiosDataReceived;
+        _parser.OnFrameSync -= OnBiosFrameSyncReceived;
+
         _cts.Cancel();
         _delegateThread?.Wait();
         _delegateThread = null;
@@ -271,7 +288,7 @@ public class BiosListener : IBiosListener
             try
             {
                 _log?.LogTrace("awaiting bios data...");
-                var data = await _client.ReceiveAsync(ctx);
+                var data = await client.ReceiveAsync(ctx);
                 _log?.LogTrace("bios data received of length {DataLength}", data.Buffer.Length);
                 _parser.ProcessBytes(data.Buffer);
             }
@@ -281,7 +298,7 @@ public class BiosListener : IBiosListener
             }
             catch (Exception ex)
             {
-                _log?.LogCritical("Critical exception in Bios Listener: {Exception}", ex);
+                _log?.LogCritical(ex, "Critical exception in Bios Listener");
                 throw;
             }
         }

@@ -32,7 +32,7 @@ internal class BiosStateMachine
     public event DataWriteDelegate? OnDataWrite;
     public event FrameSyncDelegate? OnFrameSync;
 
-    public BiosStateMachine(ILogger? log)
+    public BiosStateMachine(ILogger<BiosStateMachine>? log)
     {
         _log = log;
         _actions = new Dictionary<State, Action<byte>>
