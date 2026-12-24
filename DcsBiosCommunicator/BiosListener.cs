@@ -42,7 +42,7 @@ public class BiosListener(IBiosReceiveClient client, in ILoggerFactory? loggerFa
         _log?.LogDebug("Loading config for module {Module}", configuration.AircraftName);
         foreach (var control in configuration.Values.SelectMany(c => c.Values))
         {
-            foreach (var alias in configuration.Aliases)
+            foreach (var alias in configuration.Aliases.Union([configuration.AircraftName]))
             {
                 _allAliases.Add(alias);
                 RegisterControl(alias, control);
@@ -218,12 +218,17 @@ public class BiosListener(IBiosReceiveClient client, in ILoggerFactory? loggerFa
         {
             // name is fixed-length and null-terminated. fun.
             var trimmedName = result.Split('\0')[0];
-            if (string.IsNullOrEmpty(trimmedName))
+            if (trimmedName == string.Empty && _activeAircraft != null)
             {
+                _activeAircraft = null;
                 _log?.LogInformation("received empty aircraft name indicating end of mission");
                 OnMissionEnd?.Invoke(this, EventArgs.Empty);
             }
-            else if (_activeAircraft != trimmedName && _allAliases.Contains(trimmedName))
+            else if (
+                trimmedName != string.Empty
+                && _activeAircraft != trimmedName
+                && (_allAliases.Contains(trimmedName) || trimmedName == "NONE")
+            )
             {
                 _activeAircraft = trimmedName;
                 _log?.LogInformation(
