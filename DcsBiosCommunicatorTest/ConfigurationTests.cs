@@ -1,8 +1,11 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using DcsBios.Communicator.Configuration;
+using Microsoft.Extensions.Logging;
 using NUnit.Framework;
 
 namespace DcsBiosCommunicatorTest;
@@ -290,5 +293,119 @@ public class ConfigurationTests
         var cat = _testConfiguration["Colors"];
         var ctrl = cat[controlName];
         Assert.That(ctrl.Color, Is.EqualTo(color));
+    }
+
+    [Test]
+    public async Task AllConfigurations_WhenDirectoryDoesNotExist_LogsWarningWithDirectory()
+    {
+        var logger = new RecordingLogger<AircraftBiosConfiguration>();
+        var missingDir = Path.Combine(Path.GetTempPath(), $"dcs-bios-missing-{Guid.NewGuid():N}");
+
+        var configs = await AircraftBiosConfiguration.AllConfigurations(
+            "AircraftAliases.json",
+            logger,
+            missingDir
+        );
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(configs, Is.Empty);
+            Assert.That(
+                logger.Entries,
+                Has.One.Matches<(LogLevel Level, string Message)>(e =>
+                    e.Level == LogLevel.Warning && e.Message.Contains(missingDir)
+                )
+            );
+        });
+    }
+
+    [Test]
+    public async Task AllConfigurations_WhenDirectoryHasNoConfigFiles_LogsWarningWithDirectory()
+    {
+        var logger = new RecordingLogger<AircraftBiosConfiguration>();
+        var emptyDir = Path.Combine(Path.GetTempPath(), $"dcs-bios-empty-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(emptyDir);
+
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(emptyDir, "AircraftAliases.json"), "{}");
+
+            var configs = await AircraftBiosConfiguration.AllConfigurations(
+                "AircraftAliases.json",
+                logger,
+                emptyDir
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(configs, Is.Empty);
+                Assert.That(
+                    logger.Entries,
+                    Has.One.Matches<(LogLevel Level, string Message)>(e =>
+                        e.Level == LogLevel.Warning && e.Message.Contains(emptyDir)
+                    )
+                );
+            });
+        }
+        finally
+        {
+            Directory.Delete(emptyDir, true);
+        }
+    }
+
+    [Test]
+    public async Task AllConfigurations_WhenNoLocationsProvided_LogsWarning()
+    {
+        var logger = new RecordingLogger<AircraftBiosConfiguration>();
+
+        var configs = await AircraftBiosConfiguration.AllConfigurations(
+            "AircraftAliases.json",
+            logger
+        );
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(configs, Is.Empty);
+            Assert.That(logger.Entries.Any(e => e.Level == LogLevel.Warning), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task AllConfigurations_WhenGoodDirectoryProvided_DoesNotLogWarning()
+    {
+        var logger = new RecordingLogger<AircraftBiosConfiguration>();
+
+        var configs = await AircraftBiosConfiguration.AllConfigurations(
+            "AircraftAliases.json",
+            logger,
+            "Resources/Good"
+        );
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(configs, Is.Not.Empty);
+            Assert.That(logger.Entries.Where(e => e.Level == LogLevel.Warning), Is.Empty);
+        });
+    }
+
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        )
+        {
+            Entries.Add((logLevel, formatter(state, exception)));
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -41,7 +41,40 @@ public class AircraftBiosConfiguration
         params string[] configLocations
     )
     {
-        var allFiles = configLocations.SelectMany(GetAllJsonFilesBelowDirectory).ToList();
+        if (configLocations.Length == 0)
+        {
+            logger?.LogWarning("No configuration locations were provided.");
+            return [];
+        }
+
+        var allFiles = new List<FileInfo>();
+        foreach (var location in configLocations)
+        {
+            var resolvedDirectory = ResolveDirectoryPath(location);
+            if (!Directory.Exists(resolvedDirectory))
+            {
+                logger?.LogWarning(
+                    "No config files found because directory {ConfigDirectory} does not exist.",
+                    resolvedDirectory
+                );
+                continue;
+            }
+
+            var directoryFiles = new DirectoryInfo(resolvedDirectory)
+                .EnumerateFiles("*.json", SearchOption.AllDirectories)
+                .ToList();
+
+            if (directoryFiles.All(f => f.Name == aliasesFileName))
+            {
+                logger?.LogWarning(
+                    "No config files found in directory {ConfigDirectory}.",
+                    resolvedDirectory
+                );
+            }
+
+            allFiles.AddRange(directoryFiles);
+        }
+
         var aliasTasks = allFiles
             .Where(f => f.Name == aliasesFileName)
             .Select(f => GetAliases(f, logger));
@@ -57,8 +90,7 @@ public class AircraftBiosConfiguration
             }
         }
 
-        var configTasks = configLocations
-            .SelectMany(GetAllJsonFilesBelowDirectory)
+        var configTasks = allFiles
             .Where(f => f.Name != aliasesFileName)
             .Select(f => BuildFromConfiguration(f, aliases, logger));
 
@@ -154,12 +186,9 @@ public class AircraftBiosConfiguration
         }
     }
 
-    private static IEnumerable<FileInfo> GetAllJsonFilesBelowDirectory(string directory)
+    private static string ResolveDirectoryPath(string directory)
     {
-        var finalPath = FullOrRelativePath(Environment.ExpandEnvironmentVariables(directory));
-        return Directory.Exists(finalPath)
-            ? new DirectoryInfo(finalPath).EnumerateFiles("*.json", SearchOption.AllDirectories)
-            : [];
+        return FullOrRelativePath(Environment.ExpandEnvironmentVariables(directory));
     }
 
     private static string FullOrRelativePath(string path)
